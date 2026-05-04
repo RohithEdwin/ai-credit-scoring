@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Credit Scoring System</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            margin: 0;
+            padding: 30px;
+            color: white;
+        }
+
+        .main {
+            display: flex;
+            gap: 30px;
+        }
+
+        /* LEFT SIDE */
+        .left {
+            width: 40%;
+            background: white;
+            color: #333;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0px 10px 30px rgba(0,0,0,0.4);
+        }
+
+        /* RIGHT SIDE */
+        .right {
+            width: 60%;
+            background: white;
+            color: #333;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0px 10px 30px rgba(0,0,0,0.4);
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c5364;
+        }
+
+        label {
+            font-weight: 600;
+            margin-top: 8px;
+            display: block;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0 10px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: #2c5364;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1b3a4b;
+        }
+
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f1f7fb;
+            text-align: center;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 10px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .green { background: #28a745; }
+        .orange { background: #ffc107; }
+        .red { background: #dc3545; }
+
+        .success { color: green; font-weight: bold; }
+        .fail { color: red; font-weight: bold; }
+
+        /* TREE IMAGE */
+        .tree {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .tree img {
+            max-width: 100%;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<h1 style="text-align:center;"> Beneficiary Credit Scoring</h1>
+
+<div class="main">
+
+    <!-- LEFT SIDE (FORM) -->
+    <div class="left">
+        <h2>Enter Details</h2>
+
+        <label>Monthly Income (₹)</label>
+        <input type="number" id="income">
+
+        <label>Electricity Bill (₹)</label>
+        <input type="number" id="electricity">
+
+        <label>Mobile Recharge (₹)</label>
+        <input type="number" id="recharge">
+
+        <label>Loan Amount (₹)</label>
+        <input type="number" id="loan">
+
+        <label>Credit History (1 = Good, 0 = No/Bad)</label>
+        <input type="number" id="credit_history">
+
+        <button onclick="check()">Check Eligibility</button>
+        <button onclick="check()">Re - Score</button>
+    </div>
+
+    <!-- RIGHT SIDE (RESULTS + TREE) -->
+    <div class="right">
+        <h2>Results</h2>
+
+        <div class="result" id="result">
+            <p>Fill the form and click "Check Eligibility"</p>
+        </div>
+
+        <div class="tree">
+            <!-- <h3>Decision Tree Visualization</h3> -->
+            <!-- You will replace this later -->
+            <!-- <img src="tree.png" alt="Decision Tree"> -->
+        </div>
+    </div>
+
+</div>
+
+<script>
+function check() {
+
+    let data = {
+        income: parseInt(document.getElementById("income").value) || 0,
+        electricity: parseInt(document.getElementById("electricity").value) || 0,
+        recharge: parseInt(document.getElementById("recharge").value) || 0,
+        loan: parseInt(document.getElementById("loan").value) || 0,
+        credit_history: parseInt(document.getElementById("credit_history").value) || 0
+    };
+
+    fetch("http://127.0.0.1:5000/predict", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+
+        let status = res.eligible 
+            ? "<span class='success'>✔ Eligible</span>" 
+            : "<span class='fail'>❌ Not Eligible</span>";
+
+        let scoreClass = "red";
+        if (res.credit_score > 50) scoreClass = "green";
+        else if (res.credit_score > 30) scoreClass = "orange";
+
+        document.getElementById("result").innerHTML = `
+            <h3>${status}</h3>
+
+            <div class="score-circle ${scoreClass}">
+                ${res.credit_score}
+            </div>
+
+            <p><b>Risk Band:</b> ${res.risk_band}</p>
+            <p><b>Estimated Income:</b> ₹${res.estimated_income}</p>
+            <p><b>Loan To Income Ratio:</b> ${res.lti}</p>
+
+            <hr>
+
+            <p><b>Analysis:</b> ${res.analysis}</p>
+        `;
+    });
+}
+</script>
+
+</body>
+</html>
